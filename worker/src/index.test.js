@@ -62,6 +62,22 @@ test("rejects requests from origins other than the configured Pages site", async
   assert.equal(response.status, 403);
 });
 
+test("enforces input limits and reports a missing server-side key", async () => {
+  const tooLong = await worker.fetch(request("/api/explain", {
+    text: "x".repeat(12001), mode: "explain", language: "English",
+    level: "Simple", summary_length: "Short"
+  }), env);
+  assert.equal(tooLong.status, 400);
+  assert.match((await tooLong.json()).error, /characters or fewer/);
+
+  const missingKey = await worker.fetch(request("/api/explain", {
+    text: "A short passage.", mode: "explain", language: "English",
+    level: "Simple", summary_length: "Short"
+  }), { ...env, OPENAI_API_KEY: undefined });
+  assert.equal(missingKey.status, 503);
+  assert.match((await missingKey.json()).error, /OPENAI_API_KEY/);
+});
+
 test("validates text and returns a structured explanation without exposing the API key", async t => {
   const originalFetch = globalThis.fetch;
   t.after(() => { globalThis.fetch = originalFetch; });

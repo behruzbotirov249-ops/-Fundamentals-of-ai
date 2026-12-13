@@ -292,7 +292,7 @@
         </label>
         <button class="primary explain-button" id="explainButton" type="submit">Explain This Text</button>
         <p class="setup-note" id="backendSetup" hidden>
-          AI setup is needed before explanations can run.
+          AI setup is needed before an explanation or translation can run.
           <a href="https://github.com/behruzbotirov249-ops/-Fundamentals-of-ai#deploy-the-ai-backend">Follow the secure backend setup guide.</a>
         </p>
         <p class="status" id="formStatus" role="status" aria-live="polite"></p>
@@ -406,6 +406,7 @@
       explainText();
     });
     document.getElementById("regenerateButton").addEventListener("click", () => explainText(lesson?.source_text));
+    modeSelect.addEventListener("change", updateSubmitLabel);
     document.getElementById("updateSettings").addEventListener("click", () => {
       languageSelect.value = document.getElementById("workspaceLanguage").value;
       levelSelect.value = document.getElementById("workspaceLevel").value;
@@ -430,6 +431,11 @@
       document.getElementById("charCount").textContent = `${length.toLocaleString()} / ${MAX_TEXT_LENGTH.toLocaleString()}`;
     }
 
+    function updateSubmitLabel() {
+      document.getElementById("explainButton").textContent =
+        modeSelect.value === "translate" ? "Translate This Text" : "Explain This Text";
+    }
+
     function setBusy(value, message = "") {
       busy = value;
       document.getElementById("explainButton").disabled = value;
@@ -437,7 +443,7 @@
       document.getElementById("updateSettings").disabled = value;
       document.getElementById("explainButton").innerHTML = value
         ? '<span class="loading-dot"></span>Making it clear…'
-        : "Explain This Text";
+        : modeSelect.value === "translate" ? "Translate This Text" : "Explain This Text";
       if (message !== null) {
         formStatus.textContent = message;
         workspaceStatus.textContent = message;
