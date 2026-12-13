@@ -62,7 +62,7 @@ test("rejects requests from origins other than the configured Pages site", async
   assert.equal(response.status, 403);
 });
 
-test("enforces input limits and reports a missing server-side key", async () => {
+test("enforces input limits and reports a missing server-side key on both routes", async () => {
   const tooLong = await worker.fetch(request("/api/explain", {
     text: "x".repeat(12001), mode: "explain", language: "English",
     level: "Simple", summary_length: "Short"
@@ -70,12 +70,22 @@ test("enforces input limits and reports a missing server-side key", async () => 
   assert.equal(tooLong.status, 400);
   assert.match((await tooLong.json()).error, /characters or fewer/);
 
-  const missingKey = await worker.fetch(request("/api/explain", {
-    text: "A short passage.", mode: "explain", language: "English",
-    level: "Simple", summary_length: "Short"
-  }), { ...env, OPENAI_API_KEY: undefined });
-  assert.equal(missingKey.status, 503);
-  assert.match((await missingKey.json()).error, /OPENAI_API_KEY/);
+  const noKeyEnv = { ...env, OPENAI_API_KEY: undefined };
+  const requests = [
+    request("/api/explain", {
+      text: "A short passage.", mode: "explain", language: "English",
+      level: "Simple", summary_length: "Short"
+    }),
+    request("/api/followup", {
+      text: "A short passage.", explanation: "A simple explanation.",
+      history: [], question: "Can you explain?", language: "English", level: "Simple"
+    })
+  ];
+  for (const requestObject of requests) {
+    const missingKey = await worker.fetch(requestObject, noKeyEnv);
+    assert.equal(missingKey.status, 503);
+    assert.match((await missingKey.json()).error, /OPENAI_API_KEY/);
+  }
 });
 
 test("validates text and returns a structured explanation without exposing the API key", async t => {
@@ -131,6 +141,9 @@ test("answers tutor follow-ups using context and structured output", async t => 
     const body = JSON.parse(options.body);
     assert.match(body.input, /Young trees need water/);
     assert.match(body.input, /Why do they need water/);
+    assert.equal(body.model, "test-model");
+    assert.equal(body.text.format.type, "json_schema");
+    assert.equal(body.text.format.name, "tutor_answer");
     return responseFrom({ answer: "Water helps young trees stay alive." });
   };
 
