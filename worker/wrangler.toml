@@ -1,0 +1,13 @@
+name = "explainmeaning-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-11"
+
+[vars]
+ALLOWED_ORIGIN = "https://behruzbotirov249-ops.github.io"
+OPENAI_MODEL = "gpt-4.1-mini"
+
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 12, period = 60 }

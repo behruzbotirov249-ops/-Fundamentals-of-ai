@@ -3,498 +3,843 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An offline practice tool for understanding IELTS reading passages and listening transcripts.">
-  <title>IELTS Passage Helper</title>
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="Understand difficult text in any language with a personal AI tutor.">
+  <title>ExplainMeaning.AI — Understand anything</title>
   <style>
     :root {
       color-scheme: light;
-      --ink: #17243b;
-      --muted: #526176;
+      --ink: #1d2030;
+      --muted: #6b7082;
       --paper: #fff;
-      --background: #f1f5fb;
-      --accent: #2457a7;
-      --accent-dark: #193f7d;
-      --line: #d7dfeb;
-      --soft: #edf3fc;
+      --canvas: #f8f8fc;
+      --line: #e8e8f0;
+      --accent: #6654d9;
+      --accent-dark: #4b3bb4;
+      --accent-soft: #f0edff;
+      --green: #17815a;
+      --red: #bd3945;
+      --shadow: 0 16px 44px rgb(34 30 74 / 7%);
     }
 
     * { box-sizing: border-box; }
-
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      padding: 1.25rem;
-      background: var(--background);
+      background: var(--canvas);
       color: var(--ink);
-      font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-
-    main {
-      width: min(100%, 850px);
-      margin: 0 auto;
-      padding: clamp(1.1rem, 4vw, 2.25rem);
-      border: 1px solid var(--line);
-      border-radius: 1rem;
-      background: var(--paper);
-      box-shadow: 0 10px 32px rgb(23 36 59 / 8%);
+    button, textarea, select { font: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid #aa9fff;
+      outline-offset: 3px;
     }
-
-    h1, h2, h3 { line-height: 1.25; }
-    h1 { margin: 0 0 .4rem; font-size: clamp(1.7rem, 5vw, 2.3rem); }
-    h2 { margin-top: 2rem; font-size: 1.35rem; }
-    h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
-    p { margin: .5rem 0 1rem; }
-    .intro, .hint { color: var(--muted); }
-
-    .notice {
-      margin: 1.2rem 0;
-      padding: .8rem 1rem;
-      border-left: 4px solid #d59824;
-      border-radius: .35rem;
-      background: #fff7e6;
-      font-weight: 650;
+    [hidden] { display: none !important; }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
     }
-
-    label { display: block; margin: 1rem 0 .35rem; font-weight: 700; }
-
-    textarea, select, button {
-      width: 100%;
-      border: 1px solid #aebbd0;
-      border-radius: .55rem;
-      font: inherit;
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 780; letter-spacing: -.035em; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border-radius: 11px; background: var(--accent); color: white; font-size: 19px;
     }
-
+    .top-link { color: var(--muted); text-decoration: none; font-size: 14px; }
+    .hero { padding: 66px 0 52px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+      border: 1px solid #e6e1ff; border-radius: 99px; background: #f5f3ff;
+      color: var(--accent-dark); font-size: 12px; font-weight: 700;
+    }
+    h1 { max-width: 760px; margin: 18px auto 12px; font-size: clamp(38px, 6vw, 64px); line-height: 1.06; letter-spacing: -.055em; }
+    .hero-copy { max-width: 620px; margin: 0 auto; color: var(--muted); font-size: clamp(16px, 2vw, 19px); }
+    .composer {
+      width: min(850px, 100%); margin: 32px auto 0; padding: 22px;
+      border: 1px solid var(--line); border-radius: 20px; background: var(--paper);
+      box-shadow: var(--shadow); text-align: left;
+    }
+    .composer-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 10px; }
+    .field-label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
+    .example-btn, .quiet-btn {
+      padding: 5px 0; border: 0; background: transparent; color: var(--accent-dark);
+      font-size: 13px; font-weight: 700;
+    }
     textarea {
-      min-height: 230px;
-      padding: .8rem;
-      resize: vertical;
-      line-height: 1.55;
+      width: 100%; min-height: 190px; resize: vertical; padding: 14px;
+      border: 1px solid #dedee9; border-radius: 12px; background: #fdfdff;
+      color: var(--ink); line-height: 1.6;
     }
-
-    select { padding: .65rem; background: white; }
-
-    .controls {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(150px, .55fr);
-      gap: 1rem;
-      align-items: end;
+    textarea::placeholder { color: #9a9daf; }
+    .input-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .settings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+    .setting label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    select {
+      width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #dedee9;
+      border-radius: 10px; background: white; color: var(--ink);
     }
-
-    button {
-      padding: .75rem 1rem;
-      border: 0;
-      background: var(--accent);
-      color: white;
-      cursor: pointer;
-      font-weight: 700;
+    .consent { display: flex; align-items: flex-start; gap: 9px; margin: 16px 0 13px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: left; }
+    .consent input { margin-top: 3px; accent-color: var(--accent); }
+    .primary, .secondary {
+      min-height: 46px; padding: 10px 18px; border: 0; border-radius: 11px;
+      font-weight: 750; transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
     }
-
-    button:hover { background: var(--accent-dark); }
-    button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
-      outline: 3px solid #f0b642;
-      outline-offset: 2px;
+    .primary { background: var(--accent); color: white; box-shadow: 0 5px 12px rgb(102 84 217 / 20%); }
+    .primary:hover:not(:disabled) { background: var(--accent-dark); transform: translateY(-1px); }
+    .primary:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
+    .secondary { border: 1px solid var(--line); background: white; color: var(--ink); }
+    .secondary:hover { background: #f7f6fc; }
+    .explain-button { width: 100%; }
+    .status { min-height: 22px; margin: 10px 0 0; color: var(--red); font-size: 13px; text-align: center; }
+    .setup-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+    .setup-note a { color: var(--accent-dark); font-weight: 700; }
+    .steps { padding: 14px 0 58px; }
+    .section-heading { margin: 0; text-align: center; font-size: clamp(25px, 4vw, 34px); letter-spacing: -.04em; }
+    .section-copy { margin: 7px auto 24px; color: var(--muted); text-align: center; }
+    .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .step-card, .feature-card {
+      padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: white;
     }
+    .step-number { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+    .step-card h3, .feature-card h3 { margin: 6px 0 5px; font-size: 16px; }
+    .step-card p, .feature-card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .features { padding: 15px 0 76px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .feature-card { padding: 16px; }
+    .feature-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent-dark); font-size: 15px; font-weight: 800; }
+    .feature-card h3 { font-size: 14px; }
+    .feature-card p { font-size: 12px; line-height: 1.45; }
+    footer { padding: 22px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; text-align: center; }
 
-    .primary { margin-top: 1rem; }
-    #status { min-height: 1.5rem; color: #a32626; font-weight: 650; }
-    #results { margin-top: 2rem; }
-
-    .result-section {
-      margin-top: 1.3rem;
-      padding: 1rem;
-      border: 1px solid var(--line);
-      border-radius: .7rem;
-      background: #fff;
+    /* Learning workspace */
+    #workspace { padding: 24px 0 60px; }
+    .workspace-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .workspace-title { margin: 0; font-size: 25px; letter-spacing: -.04em; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toolbar .secondary { min-height: 38px; padding: 7px 11px; font-size: 12px; }
+    .workspace-settings { display: flex; gap: 10px; align-items: center; margin: 0 0 15px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+    .workspace-settings span { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .workspace-settings select { width: auto; min-height: 36px; font-size: 13px; }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+    .results-card, .source-card { border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 7px 25px rgb(34 30 74 / 4%); }
+    .tabs { display: flex; gap: 3px; overflow-x: auto; padding: 10px; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+    .tab {
+      flex: 0 0 auto; padding: 8px 11px; border: 0; border-radius: 9px;
+      background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
     }
+    .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-dark); }
+    .tab-panel { min-height: 340px; padding: 23px; }
+    .tab-panel h2 { margin: 0 0 14px; font-size: 21px; letter-spacing: -.03em; }
+    .explanation-text { white-space: pre-wrap; font-size: 16px; }
+    .idea-item { margin: 12px 0; padding: 14px; border-radius: 11px; background: #f8f7ff; }
+    .idea-item strong, .idea-item span { display: block; }
+    .idea-item strong { margin-bottom: 4px; font-size: 12px; color: var(--accent-dark); }
+    .vocab-list, .sentence-list, .example-list { display: grid; gap: 11px; }
+    .vocab-item, .sentence-item, .example-item { padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+    .vocab-item h3, .sentence-item h3 { margin: 0 0 5px; font-size: 16px; }
+    .vocab-item p, .sentence-item p { margin: 6px 0; }
+    .detail-label { color: var(--muted); font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
+    .original-sentence { padding: 10px 12px; border-left: 3px solid var(--accent); border-radius: 4px; background: #f7f6ff; font-weight: 650; }
+    .word-chip { display: inline-block; margin: 4px 4px 0 0; padding: 3px 8px; border-radius: 20px; background: var(--accent-soft); color: var(--accent-dark); font-size: 12px; }
+    .source-card { position: sticky; top: 16px; padding: 16px; }
+    .source-card h2 { margin: 0 0 8px; font-size: 15px; }
+    .source-text { max-height: 430px; overflow: auto; white-space: pre-wrap; color: #555b6d; font-size: 13px; }
+    .quiz-progress { color: var(--muted); font-size: 12px; }
+    .quiz-question { margin: 7px 0 13px; font-size: 17px; font-weight: 720; }
+    .quiz-option { display: flex; width: 100%; gap: 10px; align-items: flex-start; margin: 8px 0; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--ink); text-align: left; }
+    .quiz-option:hover:not(:disabled) { border-color: #b6acee; background: #faf9ff; }
+    .quiz-option:disabled { cursor: default; opacity: 1; }
+    .quiz-option.correct { border-color: #9dd5bc; background: #eef9f3; }
+    .quiz-option.incorrect { border-color: #e4a6ad; background: #fff2f3; }
+    .quiz-letter { flex: 0 0 23px; height: 23px; display: grid; place-items: center; border-radius: 7px; background: #f0eff5; font-size: 12px; font-weight: 800; }
+    .quiz-feedback { margin: 12px 0; padding: 12px; border-radius: 10px; background: #f7f6fc; font-size: 13px; }
+    .quiz-actions { display: flex; gap: 9px; margin-top: 14px; }
+    .quiz-actions .primary, .quiz-actions .secondary { width: auto; }
+    .quiz-score { font-size: 30px; font-weight: 800; color: var(--accent-dark); }
+    .tutor-box { display: grid; gap: 12px; }
+    .tutor-messages { display: grid; gap: 10px; max-height: 360px; overflow: auto; }
+    .message { max-width: 92%; padding: 11px 13px; border-radius: 12px; white-space: pre-wrap; font-size: 14px; }
+    .message.user { justify-self: end; background: var(--accent); color: white; }
+    .message.assistant { justify-self: start; background: #f2f1f8; }
+    .tutor-form { display: flex; gap: 8px; }
+    .tutor-form input { flex: 1; min-width: 0; padding: 11px; border: 1px solid #dedee9; border-radius: 10px; font: inherit; }
+    .tutor-form .primary { min-height: 42px; padding: 8px 13px; }
+    .prompt-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .prompt-chips button { padding: 6px 9px; border: 1px solid var(--line); border-radius: 20px; background: white; color: var(--muted); font-size: 11px; }
+    .loading-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: currentColor; animation: pulse 1s infinite alternate; }
+    @keyframes pulse { to { opacity: .25; } }
 
-    .result-section > :last-child { margin-bottom: 0; }
-    .summary-list { padding-left: 1.35rem; }
-    .summary-list li { margin: .5rem 0; }
-    .word-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
-
-    .word-card, .question {
-      padding: .8rem;
-      border: 1px solid var(--line);
-      border-radius: .55rem;
-      background: var(--soft);
+    @media (max-width: 850px) {
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+      .workspace-grid { grid-template-columns: minmax(0, 1fr) 250px; }
     }
-
-    .word-card p, .question p { margin: .25rem 0; }
-    .question { margin: .8rem 0; }
-    .question-type { color: var(--muted); font-size: .9rem; font-weight: 700; }
-    .options { padding-left: 1.3rem; }
-    details { margin-top: .7rem; }
-    summary { width: fit-content; color: var(--accent-dark); cursor: pointer; font-weight: 700; }
-    .answer { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
-    .answer p { margin: .4rem 0; }
-    .evidence { font-style: italic; }
-
-    @media (max-width: 600px) {
-      body { padding: .55rem; }
-      main { padding: 1rem; border-radius: .7rem; }
-      .controls, .word-list { grid-template-columns: 1fr; gap: .2rem; }
-      textarea { min-height: 190px; }
+    @media (max-width: 650px) {
+      .wrap { width: min(100% - 24px, 560px); }
+      .topbar { height: 60px; }
+      .hero { padding: 43px 0 33px; }
+      .composer { padding: 15px; border-radius: 15px; }
+      textarea { min-height: 155px; }
+      .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .step-grid { grid-template-columns: 1fr; gap: 10px; }
+      .step-card { padding: 15px; }
+      .features { padding-bottom: 48px; }
+      .feature-grid { gap: 9px; }
+      .feature-card { padding: 13px; }
+      .workspace-top { align-items: flex-start; flex-direction: column; }
+      .workspace-title { font-size: 22px; }
+      .workspace-settings { flex-wrap: wrap; }
+      .workspace-grid { grid-template-columns: 1fr; }
+      .source-card { position: static; grid-row: 1; }
+      .source-text { max-height: 170px; }
+      .tab-panel { min-height: 300px; padding: 17px; }
+      .tutor-form { flex-wrap: wrap; }
+      .tutor-form input { flex-basis: 100%; }
+      .tutor-form .primary { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
+  <header class="wrap topbar">
+    <a class="brand" href="#" aria-label="ExplainMeaning.AI home">
+      <span class="brand-mark" aria-hidden="true">e</span>
+      <span>ExplainMeaning<span style="color:var(--accent)">.AI</span></span>
+    </a>
+    <a class="top-link" href="#how-it-works">How it works</a>
+  </header>
+
   <main>
-    <header>
-      <h1>IELTS Passage Helper</h1>
-      <p class="intro">Practise finding the main idea, key vocabulary and supporting details in a reading passage or listening transcript.</p>
-    </header>
+    <section class="wrap hero" id="home">
+      <span class="eyebrow">✦ Your personal reading tutor</span>
+      <h1>Understand Anything.<br>In Simple Words.</h1>
+      <p class="hero-copy">Paste any text, choose your language, and let AI explain even the most complicated ideas in seconds.</p>
 
-    <p class="notice">AI output must be checked by a teacher.</p>
-    <p class="hint">This page works offline using simple rules; it does not connect to an AI service. Your text stays in this page and is not collected or stored.</p>
+      <form class="composer" id="explainForm">
+        <div class="composer-head">
+          <label class="field-label" for="sourceInput">Your text</label>
+          <button class="example-btn" id="exampleButton" type="button">Try an example ↗</button>
+        </div>
+        <textarea id="sourceInput" maxlength="12000" placeholder="Paste an article, a paragraph from class, or anything you'd like to understand…" required></textarea>
+        <div class="input-meta">
+          <span>Up to 12,000 characters</span>
+          <span id="charCount">0 / 12,000</span>
+        </div>
 
-    <label for="sample">Try a built-in sample</label>
-    <select id="sample">
-      <option value="">Choose a sample passage…</option>
-      <option value="urban">Urban gardens</option>
-      <option value="sleep">Sleep and learning</option>
-      <option value="bicycles">Bicycles in cities</option>
-    </select>
+        <div class="settings">
+          <div class="setting">
+            <label for="modeSelect">Help me</label>
+            <select id="modeSelect">
+              <option value="explain" selected>Understand the meaning</option>
+              <option value="translate">Translate faithfully</option>
+            </select>
+          </div>
+          <div class="setting">
+            <label for="languageSelect">Explain in</label>
+            <select id="languageSelect">
+              <option value="Auto-detect">Auto-detect source language</option>
+              <option value="English">English</option>
+              <option value="Uzbek">Uzbek</option>
+              <option value="Russian">Russian</option>
+              <option value="Spanish">Spanish</option>
+              <option value="French">French</option>
+              <option value="German">German</option>
+              <option value="Arabic">Arabic</option>
+              <option value="Turkish">Turkish</option>
+              <option value="Chinese">Chinese (Simplified)</option>
+              <option value="Japanese">Japanese</option>
+              <option value="Korean">Korean</option>
+              <option value="Portuguese">Portuguese</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Italian">Italian</option>
+              <option value="Dutch">Dutch</option>
+              <option value="Indonesian">Indonesian</option>
+              <option value="Kazakh">Kazakh</option>
+              <option value="Kyrgyz">Kyrgyz</option>
+              <option value="Persian">Persian</option>
+              <option value="Ukrainian">Ukrainian</option>
+            </select>
+          </div>
+          <div class="setting">
+            <label for="levelSelect">Explanation level</label>
+            <select id="levelSelect">
+              <option value="Beginner">Beginner — extra simple</option>
+              <option value="Simple" selected>Simple — everyday language</option>
+              <option value="Intermediate">Intermediate — more detail</option>
+              <option value="Advanced">Advanced — precise and detailed</option>
+            </select>
+          </div>
+          <div class="setting">
+            <label for="summarySelect">Summary length</label>
+            <select id="summarySelect">
+              <option value="Short">Short</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Detailed">Detailed</option>
+            </select>
+          </div>
+        </div>
 
-    <label for="passage">Paste your passage or transcript</label>
-    <textarea id="passage" placeholder="Paste text here. For paragraph summaries, leave a blank line between paragraphs."></textarea>
+        <label class="consent" for="sendConsent">
+          <input id="sendConsent" type="checkbox">
+          <span>I understand my text and questions will be sent to OpenAI to generate a response. This site does not save them, but avoid sharing sensitive personal information.</span>
+        </label>
+        <button class="primary explain-button" id="explainButton" type="submit">Explain This Text</button>
+        <p class="setup-note" id="backendSetup" hidden>
+          AI setup is needed before explanations can run.
+          <a href="https://github.com/behruzbotirov249-ops/-Fundamentals-of-ai#deploy-the-ai-backend">Follow the secure backend setup guide.</a>
+        </p>
+        <p class="status" id="formStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
 
-    <div class="controls">
-      <div>
-        <label for="band">Target band</label>
-        <select id="band">
-          <option value="5.5">5.5</option>
-          <option value="6.5">6.5</option>
-          <option value="7.0">7.0</option>
+    <section class="wrap steps" id="how-it-works">
+      <h2 class="section-heading">Understanding, one step at a time</h2>
+      <p class="section-copy">Not just shorter text. A clearer way to learn.</p>
+      <div class="step-grid">
+        <article class="step-card"><span class="step-number">STEP 01</span><h3>Paste your text</h3><p>Bring a tricky paragraph, article, or class reading in any language.</p></article>
+        <article class="step-card"><span class="step-number">STEP 02</span><h3>AI explains it</h3><p>Get a clear explanation tailored to your language and learning level.</p></article>
+        <article class="step-card"><span class="step-number">STEP 03</span><h3>Learn and remember</h3><p>Explore key words, examples, a summary, and a quiz to check your understanding.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap features" aria-labelledby="featuresTitle">
+      <h2 class="section-heading" id="featuresTitle">A whole toolkit for understanding</h2>
+      <p class="section-copy">Everything you need to move from “I read it” to “I get it.”</p>
+      <div class="feature-grid">
+        <article class="feature-card"><span class="feature-icon">Aa</span><h3>Simple explanation</h3><p>Clear language that keeps the original meaning intact.</p></article>
+        <article class="feature-card"><span class="feature-icon">文</span><h3>Any language</h3><p>Understand multilingual and mixed-language text.</p></article>
+        <article class="feature-card"><span class="feature-icon">W</span><h3>Difficult words</h3><p>Definitions, translations, context, and examples.</p></article>
+        <article class="feature-card"><span class="feature-icon">↳</span><h3>Sentence breakdown</h3><p>Unpack each sentence and its complicated expressions.</p></article>
+        <article class="feature-card"><span class="feature-icon">◎</span><h3>Real-life examples</h3><p>Connect abstract ideas to everyday situations.</p></article>
+        <article class="feature-card"><span class="feature-icon">✳</span><h3>Main idea</h3><p>Find what the text and author are really saying.</p></article>
+        <article class="feature-card"><span class="feature-icon">≡</span><h3>Smart summary</h3><p>Keep the important details and skip the noise.</p></article>
+        <article class="feature-card"><span class="feature-icon">?</span><h3>Understanding quiz</h3><p>Check what you understood with instant feedback.</p></article>
+        <article class="feature-card"><span class="feature-icon">↗</span><h3>AI tutor</h3><p>Ask follow-up questions about the text you shared.</p></article>
+        <article class="feature-card"><span class="feature-icon">◉</span><h3>Your learning level</h3><p>Choose beginner, simple, intermediate, or advanced.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap" id="workspace" hidden aria-label="Learning workspace">
+      <div class="workspace-top">
+        <div><p class="eyebrow" id="detectedLanguage" style="margin:0 0 7px">YOUR LEARNING WORKSPACE</p><h2 class="workspace-title">Let's make it clear.</h2></div>
+        <div class="toolbar">
+          <button class="secondary" id="copyExplanation" type="button">Copy explanation</button>
+          <button class="secondary" id="copySummary" type="button">Copy summary</button>
+          <button class="secondary" id="regenerateButton" type="button">Regenerate</button>
+          <button class="secondary" id="newButton" type="button">New text</button>
+        </div>
+      </div>
+      <div class="workspace-settings">
+        <span>Update explanation:</span>
+        <select id="workspaceMode" aria-label="Change task">
+          <option value="explain">Explain</option><option value="translate">Translate</option>
         </select>
+        <select id="workspaceLanguage" aria-label="Change explanation language"></select>
+        <select id="workspaceLevel" aria-label="Change difficulty level">
+          <option value="Beginner">Beginner</option><option value="Simple">Simple</option>
+          <option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option>
+        </select>
+        <button class="quiet-btn" id="updateSettings" type="button">Apply &amp; regenerate</button>
       </div>
-      <div>
-        <button class="primary" id="helpButton" type="button">Help me understand</button>
+      <div class="workspace-grid">
+        <section class="results-card">
+          <nav class="tabs" id="resultTabs" role="tablist" aria-label="Explanation sections"></nav>
+          <div id="tabContent"></div>
+        </section>
+        <aside class="source-card">
+          <h2>Original text</h2>
+          <div class="source-text" id="originalText"></div>
+        </aside>
       </div>
-    </div>
-
-    <p id="status" role="status" aria-live="polite"></p>
-    <section id="results" aria-live="polite"></section>
+      <p class="status" id="workspaceStatus" role="status" aria-live="polite"></p>
+    </section>
   </main>
 
+  <footer class="wrap">Made to help you understand, not just translate. &nbsp;·&nbsp; Your text is processed for your request and is not saved by this site.</footer>
+
   <script>
-    // Original sample passages make the page usable offline.
-    const samples = {
-      urban: `Urban gardens are becoming more common in many cities. Residents grow vegetables on rooftops, in shared courtyards and on unused land.
+    // Set this to your deployed Worker URL after following README.md.
+    const API_BASE_URL = "";
+    const MAX_TEXT_LENGTH = 12000;
+    const languageSelect = document.getElementById("languageSelect");
+    const levelSelect = document.getElementById("levelSelect");
+    const summarySelect = document.getElementById("summarySelect");
+    const modeSelect = document.getElementById("modeSelect");
+    const sourceInput = document.getElementById("sourceInput");
+    const formStatus = document.getElementById("formStatus");
+    const workspaceStatus = document.getElementById("workspaceStatus");
+    const workspace = document.getElementById("workspace");
+    document.getElementById("backendSetup").hidden = Boolean(API_BASE_URL);
+    const tabs = [
+      ["explanation", "Simple explanation"],
+      ["idea", "Main idea"],
+      ["words", "Difficult words"],
+      ["sentences", "Sentence breakdown"],
+      ["examples", "Real-life examples"],
+      ["summary", "Smart summary"],
+      ["quiz", "Understanding quiz"],
+      ["translation", "Faithful translation"],
+      ["tutor", "AI tutor"]
+    ];
+    let lesson = null;
+    let activeTab = "explanation";
+    let quizState = { index: 0, score: 0, selected: null, complete: false };
+    let tutorHistory = [];
+    let busy = false;
 
-These gardens can provide fresh food close to home. They also give neighbours a place to meet and learn practical skills.
-
-Urban gardening has limits. Plants need water and sunlight, and busy volunteers may find it difficult to care for a garden every week.`,
-      sleep: `Sleep plays an important role in learning. During rest, the brain organises information gathered during the day.
-
-Students who sleep well may find it easier to concentrate in class. A regular bedtime can also help people feel more alert in the morning.
-
-However, sleep needs differ from person to person. A quiet room and a consistent routine may help, but they cannot replace enough hours of rest.`,
-      bicycles: `Some cities are making cycling safer by adding protected bicycle lanes. These lanes separate people on bicycles from fast-moving traffic.
-
-Cycling can be a convenient way to travel short distances. It may also reduce noise and air pollution when people choose a bicycle instead of a car.
-
-Building new lanes can be expensive and may change how road space is used. City planners often ask residents for feedback before deciding where to put them.`
-    };
-
-    const meanings = {
-      common: "happening often or found in many places",
-      residents: "people who live in a particular place",
-      vegetables: "plants that people eat as food",
-      rooftops: "the outside top part of buildings",
-      courtyards: "open spaces surrounded by buildings",
-      provide: "to give or make something available",
-      practical: "useful in real situations",
-      limits: "things that restrict what is possible",
-      volunteers: "people who choose to help without being paid",
-      important: "having a strong effect or value",
-      learning: "the process of gaining knowledge or skills",
-      information: "facts or details about something",
-      concentrate: "to give your attention to something",
-      regular: "happening in a repeated or steady way",
-      alert: "awake and ready to notice things",
-      differ: "to be unlike one another",
-      consistent: "staying the same over time",
-      replace: "to take the place of something else",
-      protected: "kept safe from harm or danger",
-      separate: "to keep things apart",
-      convenient: "easy and useful for a situation",
-      distances: "the amount of space between places",
-      reduce: "to make something smaller or less",
-      pollution: "harmful substances in the air, water or land",
-      expensive: "costing a lot of money",
-      feedback: "opinions or advice about something"
-    };
-
-    const passageInput = document.getElementById("passage");
-    const sampleSelect = document.getElementById("sample");
-    const status = document.getElementById("status");
-    const results = document.getElementById("results");
-
-    sampleSelect.addEventListener("change", () => {
-      if (samples[sampleSelect.value]) {
-        passageInput.value = samples[sampleSelect.value];
-        passageInput.focus();
-        status.textContent = "";
-      }
+    document.getElementById("exampleButton").addEventListener("click", () => {
+      sourceInput.value = "When a city plants trees along its streets, the trees can provide shade and absorb some of the heat from the sun. This may make nearby homes and pavements cooler during hot weather. However, young trees need regular care and enough water to survive.";
+      updateCharacterCount();
+      sourceInput.focus();
     });
 
-    document.getElementById("helpButton").addEventListener("click", analyzePassage);
+    sourceInput.addEventListener("input", updateCharacterCount);
+    document.getElementById("explainForm").addEventListener("submit", event => {
+      event.preventDefault();
+      explainText();
+    });
+    document.getElementById("regenerateButton").addEventListener("click", () => explainText(lesson?.source_text));
+    document.getElementById("updateSettings").addEventListener("click", () => {
+      languageSelect.value = document.getElementById("workspaceLanguage").value;
+      levelSelect.value = document.getElementById("workspaceLevel").value;
+      modeSelect.value = document.getElementById("workspaceMode").value;
+      explainText(lesson?.source_text);
+    });
+    document.getElementById("newButton").addEventListener("click", () => {
+      lesson = null;
+      tutorHistory = [];
+      workspace.hidden = true;
+      sourceInput.value = "";
+      updateCharacterCount();
+      formStatus.textContent = "";
+      sourceInput.focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.getElementById("copyExplanation").addEventListener("click", () => copyText(lesson?.simple_explanation, "Explanation copied."));
+    document.getElementById("copySummary").addEventListener("click", () => copyText(lesson?.summary, "Summary copied."));
 
-    function analyzePassage() {
-      const text = passageInput.value.trim();
-      results.replaceChildren();
+    function updateCharacterCount() {
+      const length = [...sourceInput.value].length;
+      document.getElementById("charCount").textContent = `${length.toLocaleString()} / ${MAX_TEXT_LENGTH.toLocaleString()}`;
+    }
 
+    function setBusy(value, message = "") {
+      busy = value;
+      document.getElementById("explainButton").disabled = value;
+      document.getElementById("regenerateButton").disabled = value;
+      document.getElementById("updateSettings").disabled = value;
+      document.getElementById("explainButton").innerHTML = value
+        ? '<span class="loading-dot"></span>Making it clear…'
+        : "Explain This Text";
+      if (message !== null) {
+        formStatus.textContent = message;
+        workspaceStatus.textContent = message;
+      }
+    }
+
+    async function requestApi(payload) {
+      if (!API_BASE_URL) {
+        throw new Error("The AI service is not connected yet. Deploy the Cloudflare Worker and add its URL to API_BASE_URL in index.html.");
+      }
+      let response;
+      try {
+        response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/api/${payload.action}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(90000)
+        });
+      } catch (error) {
+        if (error.name === "TimeoutError" || error.name === "AbortError") {
+          throw new Error("The AI is taking too long to respond. Please try again.");
+        }
+        throw new Error("Could not reach the AI service. Check your connection and try again.");
+      }
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The AI service returned an unreadable response. Please try again.");
+      }
+      if (!response.ok) throw new Error(data.error || `The AI service returned an error (${response.status}).`);
+      return data;
+    }
+
+    async function explainText(sourceText = null) {
+      const text = (sourceText ?? sourceInput.value).trim();
       if (!text) {
-        status.textContent = "Paste a passage or choose a sample first.";
-        passageInput.focus();
+        formStatus.textContent = "Paste some text first.";
+        sourceInput.focus();
+        return;
+      }
+      if ([...text].length > MAX_TEXT_LENGTH) {
+        formStatus.textContent = `Please shorten the text to ${MAX_TEXT_LENGTH.toLocaleString()} characters or fewer.`;
+        return;
+      }
+      if (!document.getElementById("sendConsent").checked) {
+        formStatus.textContent = "Please confirm that you understand your text is sent to OpenAI for processing.";
         return;
       }
 
-      status.textContent = "";
-      const paragraphs = text.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
-      const allSentences = paragraphs.flatMap(getSentences);
-      const firstSentence = allSentences[0] || text;
-      const lastSentence = allSentences[allSentences.length - 1] || firstSentence;
-      const band = document.getElementById("band").value;
-
-      addSection("Main idea", [
-        `The passage begins by saying: “${shorten(firstSentence, 18)}.”`,
-        `The final idea is: “${shorten(lastSentence, 18)}.”`
-      ].join(" "));
-
-      const summaryList = document.createElement("ol");
-      summaryList.className = "summary-list";
-      paragraphs.forEach((paragraph, index) => {
-        const sentence = getSentences(paragraph)[0] || paragraph;
-        const item = document.createElement("li");
-        item.textContent = `Paragraph ${index + 1}: ${shorten(sentence, 22)}`;
-        summaryList.append(item);
-      });
-      addSection("One-line paragraph summaries", summaryList);
-
-      const wordList = document.createElement("div");
-      wordList.className = "word-list";
-      getKeywords(text).forEach(word => {
-        const card = document.createElement("div");
-        card.className = "word-card";
-        const title = document.createElement("strong");
-        title.textContent = word;
-        const meaning = document.createElement("p");
-        meaning.textContent = meanings[word.toLowerCase()]
-          || "A key idea or thing in this text; use its sentence to check the exact meaning.";
-        card.append(title, meaning);
-        wordList.append(card);
-      });
-
-      const bandGuidance = {
-        "5.5": "Focus first on topic words and the basic point of each paragraph.",
-        "6.5": "Look for paraphrases and connect details to the paragraph's main point.",
-        "7.0": "Track contrasts, qualifications and how each detail supports the writer's point."
-      };
-      const vocabularySection = document.createElement("div");
-      const guidance = document.createElement("p");
-      guidance.className = "hint";
-      guidance.textContent = bandGuidance[band];
-      vocabularySection.append(wordList, guidance);
-      addSection(`8 key words · target band ${band}`, vocabularySection);
-
-      const questionArea = document.createElement("div");
-      makeQuestions(paragraphs, allSentences).forEach((question, index) => {
-        questionArea.append(makeQuestionCard(question, index + 1));
-      });
-      addSection("IELTS-style practice questions", questionArea);
+      setBusy(true);
+      try {
+        const result = await requestApi({
+          action: "explain",
+          text,
+          mode: modeSelect.value,
+          language: languageSelect.value,
+          level: levelSelect.value,
+          summary_length: summarySelect.value
+        });
+        lesson = { ...result, source_text: text, mode: modeSelect.value };
+        tutorHistory = [];
+        quizState = { index: 0, score: 0, selected: null, complete: false };
+        activeTab = "explanation";
+        document.getElementById("originalText").textContent = text;
+        document.getElementById("detectedLanguage").textContent = `SOURCE LANGUAGE · ${result.source_language || "Detected"}`;
+        syncWorkspaceSettings();
+        renderWorkspace();
+        workspace.hidden = false;
+        workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (error) {
+        const message = error.message || "The explanation could not be generated. Please try again.";
+        formStatus.textContent = message;
+        workspaceStatus.textContent = message;
+      } finally {
+        setBusy(false, null);
+      }
     }
 
-    function getSentences(text) {
-      return (text.match(/[^.!?]+(?:[.!?]+|$)/g) || [text])
-        .map(sentence => sentence.trim())
-        .filter(Boolean);
+    function syncWorkspaceSettings() {
+      const workspaceLanguage = document.getElementById("workspaceLanguage");
+      workspaceLanguage.innerHTML = "";
+      [...languageSelect.options].forEach(option => {
+        const copy = document.createElement("option");
+        copy.value = option.value;
+        copy.textContent = option.textContent;
+        workspaceLanguage.append(copy);
+      });
+      workspaceLanguage.value = languageSelect.value;
+      document.getElementById("workspaceLevel").value = levelSelect.value;
+      document.getElementById("workspaceMode").value = modeSelect.value;
     }
 
-    function shorten(text, maxWords) {
-      const words = text.replace(/\s+/g, " ").trim().split(" ");
-      const shortened = words.length > maxWords
-        ? words.slice(0, maxWords).join(" ") + "…"
-        : words.join(" ");
-      return shortened.replace(/[.!?]+$/, "");
-    }
+    function renderWorkspace() {
+      const tabsRoot = document.getElementById("resultTabs");
+      tabsRoot.replaceChildren();
+      tabs.forEach(([id, label]) => {
+        const button = document.createElement("button");
+        button.className = "tab";
+        button.type = "button";
+        button.role = "tab";
+        button.id = `tab-${id}`;
+        button.setAttribute("aria-selected", String(activeTab === id));
+        button.setAttribute("aria-controls", "tabContent");
+        button.textContent = label;
+        button.addEventListener("click", () => {
+          activeTab = id;
+          renderWorkspace();
+          document.getElementById(`tab-${id}`).focus();
+        });
+        tabsRoot.append(button);
+      });
 
-    function addSection(title, content) {
-      const section = document.createElement("section");
-      section.className = "result-section";
+      const panel = document.getElementById("tabContent");
+      panel.replaceChildren();
+      panel.className = "tab-panel";
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", `tab-${activeTab}`);
       const heading = document.createElement("h2");
-      heading.textContent = title;
-      section.append(heading);
-      if (typeof content === "string") {
-        const paragraph = document.createElement("p");
-        paragraph.textContent = content;
-        section.append(paragraph);
-      } else {
-        section.append(content);
-      }
-      results.append(section);
+      heading.textContent = tabs.find(([id]) => id === activeTab)?.[1] || "";
+      panel.append(heading);
+
+      if (activeTab === "explanation") renderExplanation(panel);
+      if (activeTab === "idea") renderIdea(panel);
+      if (activeTab === "words") renderWords(panel);
+      if (activeTab === "sentences") renderSentences(panel);
+      if (activeTab === "examples") renderExamples(panel);
+      if (activeTab === "summary") renderSummary(panel);
+      if (activeTab === "quiz") renderQuiz(panel);
+      if (activeTab === "translation") renderTranslation(panel);
+      if (activeTab === "tutor") renderTutor(panel);
     }
 
-    function getKeywords(text) {
-      const stopWords = new Set((
-        "about after again also among and are because been before being between " +
-        "both but can could did does each from had has have here how into its " +
-        "more most not often only other our out over same some such than that " +
-        "the their them then there these they this those through under very " +
-        "was were what when where which while will with would you your"
-      ).split(/\s+/));
+    function renderExplanation(panel) {
+      const text = document.createElement("div");
+      text.className = "explanation-text";
+      text.textContent = lesson.simple_explanation;
+      panel.append(text);
+    }
 
-      const counts = new Map();
-      const words = text.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || [];
-      words.forEach(word => {
-        if (!stopWords.has(word)) counts.set(word, (counts.get(word) || 0) + 1);
+    function renderIdea(panel) {
+      const data = [
+        ["What it is about", lesson.main_idea.about],
+        ["What the author wants to say", lesson.main_idea.author_message],
+        ["Remember this", lesson.main_idea.takeaway]
+      ];
+      data.forEach(([label, value]) => {
+        const item = document.createElement("div");
+        item.className = "idea-item";
+        const strong = document.createElement("strong");
+        strong.textContent = label;
+        const span = document.createElement("span");
+        span.textContent = value;
+        item.append(strong, span);
+        panel.append(item);
       });
-
-      const selected = [...counts.keys()]
-        .sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b))
-        .slice(0, 8);
-
-      // Fill the list for very short inputs.
-      const fallback = ["idea", "people", "place", "change", "time", "work", "need", "result"];
-      for (const word of fallback) {
-        if (selected.length >= 8) break;
-        if (!selected.includes(word)) selected.push(word);
-      }
-      return selected;
     }
 
-    function makeQuestions(paragraphs, sentences) {
-      const first = sentences[0] || "The passage introduces its topic.";
-      const fullText = paragraphs.join(" ");
-      const missingFact = [
-        ["the writer's favourite colour", /favo[u]?rite colou?r/i],
-        ["the writer's exact age", /\b(?:aged?\s+\d{1,2}|\d{1,2}\s+years?\s+old)\b/i],
-        ["the writer's home address", /\baddress\b/i],
-        ["the writer's telephone number", /\b(?:phone|telephone|mobile)\b/i]
-      ].find(([, pattern]) => !pattern.test(fullText))?.[0]
-        || "the writer's shoe size";
+    function renderWords(panel) {
+      const list = document.createElement("div");
+      list.className = "vocab-list";
+      lesson.difficult_words.forEach(word => {
+        const item = document.createElement("article");
+        item.className = "vocab-item";
+        const heading = document.createElement("h3");
+        heading.textContent = word.word;
+        item.append(heading);
+        [
+          ["Simple meaning", word.simple_definition],
+          ["In your language", word.translated_meaning],
+          ["In this text", word.contextual_meaning],
+          ["Example", word.example_sentence]
+        ].forEach(([label, value]) => {
+          const row = document.createElement("p");
+          const tag = document.createElement("span");
+          tag.className = "detail-label";
+          tag.textContent = `${label}: `;
+          row.append(tag, document.createTextNode(value));
+          item.append(row);
+        });
+        list.append(item);
+      });
+      panel.append(list);
+    }
 
-      const questions = [
-        {
-          type: "True / False / Not Given",
-          prompt: `The first sentence says: “${shorten(first, 24)}.”`,
-          options: ["True", "False", "Not Given"],
-          answer: "True",
-          explanation: "This information is stated directly in the first sentence.",
-          evidence: first
-        },
-        {
-          type: "True / False / Not Given",
-          prompt: `The passage tells us ${missingFact}.`,
-          options: ["True", "False", "Not Given"],
-          answer: "Not Given",
-          explanation: "The passage does not provide this information. The evidence sentence gives context, but it does not answer this question.",
-          evidence: first
+    function renderSentences(panel) {
+      const list = document.createElement("div");
+      list.className = "sentence-list";
+      lesson.sentence_breakdown.forEach((sentence, index) => {
+        const item = document.createElement("article");
+        item.className = "sentence-item";
+        const heading = document.createElement("h3");
+        heading.textContent = `Sentence ${index + 1}`;
+        const original = document.createElement("p");
+        original.className = "original-sentence";
+        original.textContent = sentence.original;
+        const explanation = document.createElement("p");
+        explanation.textContent = sentence.explanation;
+        item.append(heading, original, explanation);
+        if (sentence.expressions.length) {
+          const label = document.createElement("span");
+          label.className = "detail-label";
+          label.textContent = "Expressions";
+          item.append(label);
+          sentence.expressions.forEach(expression => {
+            const chip = document.createElement("span");
+            chip.className = "word-chip";
+            chip.textContent = `${expression.expression}: ${expression.meaning}`;
+            item.append(chip);
+          });
         }
-      ];
-
-      const selectedSentences = [sentences[0], sentences[Math.min(1, sentences.length - 1)]];
-      selectedSentences.forEach((sentence, index) => {
-        const source = sentence || first;
-        questions.push({
-          type: "Multiple choice",
-          prompt: `Which option matches the passage's ${index === 0 ? "opening" : "next"} detail?`,
-          options: [
-            `The passage says: “${shorten(source, 18)}.”`,
-            "The passage says the opposite of this detail.",
-            "The passage gives no information about this detail."
-          ],
-          answer: "A",
-          explanation: "Option A repeats the detail from the passage; the other options do not match the evidence.",
-          evidence: source
-        });
+        list.append(item);
       });
-
-      const sections = getMatchingSections(paragraphs, sentences);
-      const headings = sections.map((section, index) =>
-        `Heading ${String.fromCharCode(65 + index)}: ${shorten(section.sentence, 7)}`
-      );
-      sections.forEach((section, index) => {
-        const letter = String.fromCharCode(65 + index);
-        questions.push({
-          type: "Matching headings",
-          prompt: `Match ${section.label} with the best heading.`,
-          options: headings,
-          answer: `Heading ${letter}`,
-          explanation: `This heading matches the main detail introduced in ${section.label.toLowerCase()}.`,
-          evidence: section.sentence
-        });
-      });
-      return questions;
+      panel.append(list);
     }
 
-    function getMatchingSections(paragraphs, sentences) {
-      if (paragraphs.length > 1) {
-        const lastIndex = paragraphs.length - 1;
-        return [0, lastIndex].map((paragraphIndex, index) => ({
-          label: `Paragraph ${paragraphIndex + 1}`,
-          sentence: getSentences(paragraphs[paragraphIndex])[0] || paragraphs[paragraphIndex],
-          index
-        }));
-      }
-
-      if (sentences.length > 1) {
-        return [
-          { label: "the opening part", sentence: sentences[0] },
-          { label: "the next part", sentence: sentences[sentences.length - 1] }
-        ];
-      }
-
-      const onlySentence = sentences[0] || paragraphs[0] || "The passage introduces its topic.";
-      return [
-        { label: "the passage", sentence: onlySentence },
-        { label: "the passage", sentence: onlySentence }
-      ];
+    function renderExamples(panel) {
+      const list = document.createElement("div");
+      list.className = "example-list";
+      lesson.real_life_examples.forEach(example => {
+        const item = document.createElement("div");
+        item.className = "example-item";
+        item.textContent = example;
+        list.append(item);
+      });
+      panel.append(list);
     }
 
-    function makeQuestionCard(question, number) {
-      const card = document.createElement("article");
-      card.className = "question";
+    function renderSummary(panel) {
+      const summary = document.createElement("p");
+      summary.className = "explanation-text";
+      summary.textContent = lesson.summary;
+      panel.append(summary);
+    }
 
-      const type = document.createElement("p");
-      type.className = "question-type";
-      type.textContent = `${number}. ${question.type}`;
-      const prompt = document.createElement("p");
-      prompt.textContent = question.prompt;
-      card.append(type, prompt);
+    function renderTranslation(panel) {
+      const translation = document.createElement("p");
+      translation.className = "explanation-text";
+      translation.textContent = lesson.translation || "Choose “Translate faithfully” and regenerate to get a direct translation. Translation and explanation are separate tasks.";
+      panel.append(translation);
+    }
 
-      if (question.options) {
-        const list = document.createElement("ol");
-        list.className = "options";
-        if (question.type === "Multiple choice") list.type = "A";
-        question.options.forEach(option => {
-          const item = document.createElement("li");
-          item.textContent = option;
-          list.append(item);
+    function renderQuiz(panel) {
+      const quiz = lesson.quiz;
+      if (quizState.complete) {
+        const score = document.createElement("p");
+        score.className = "quiz-score";
+        score.textContent = `${quizState.score} / ${quiz.length}`;
+        const description = document.createElement("p");
+        description.textContent = "Nice work. Review the explanation or try the quiz again.";
+        const retry = makeButton("Try again", "primary", () => {
+          quizState = { index: 0, score: 0, selected: null, complete: false };
+          renderWorkspace();
         });
-        card.append(list);
+        panel.append(score, description, retry);
+        return;
       }
 
-      const details = document.createElement("details");
-      const summary = document.createElement("summary");
-      summary.textContent = "Show answer and explanation";
-      const answer = document.createElement("div");
-      answer.className = "answer";
+      const question = quiz[quizState.index];
+      const progress = document.createElement("p");
+      progress.className = "quiz-progress";
+      progress.textContent = `Question ${quizState.index + 1} of ${quiz.length}`;
+      const title = document.createElement("p");
+      title.className = "quiz-question";
+      title.textContent = question.question;
+      panel.append(progress, title);
 
-      const answerLine = document.createElement("p");
-      const answerStrong = document.createElement("strong");
-      answerStrong.textContent = `Answer: ${question.answer}`;
-      answerLine.append(answerStrong);
+      question.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "quiz-option";
+        button.disabled = quizState.selected !== null;
+        if (quizState.selected !== null && index === question.correct_index) button.classList.add("correct");
+        if (quizState.selected === index && index !== question.correct_index) button.classList.add("incorrect");
+        const letter = document.createElement("span");
+        letter.className = "quiz-letter";
+        letter.textContent = "ABCD"[index];
+        const text = document.createElement("span");
+        text.textContent = option;
+        button.append(letter, text);
+        button.addEventListener("click", () => {
+          quizState.selected = index;
+          if (index === question.correct_index) quizState.score++;
+          renderWorkspace();
+        });
+        panel.append(button);
+      });
 
-      const explanation = document.createElement("p");
-      explanation.textContent = `Explanation: ${question.explanation}`;
-      const evidence = document.createElement("p");
-      evidence.className = "evidence";
-      evidence.textContent = `Evidence sentence: “${question.evidence}”`;
+      if (quizState.selected !== null) {
+        const feedback = document.createElement("p");
+        feedback.className = "quiz-feedback";
+        const isCorrect = quizState.selected === question.correct_index;
+        feedback.textContent = `${isCorrect ? "Correct!" : "Not quite."} ${question.explanation}`;
+        const next = makeButton(quizState.index === quiz.length - 1 ? "See my score" : "Next question", "primary", () => {
+          if (quizState.index === quiz.length - 1) quizState.complete = true;
+          else {
+            quizState.index++;
+            quizState.selected = null;
+          }
+          renderWorkspace();
+        });
+        const actions = document.createElement("div");
+        actions.className = "quiz-actions";
+        actions.append(next);
+        panel.append(feedback, actions);
+      }
+    }
 
-      answer.append(answerLine, explanation, evidence);
-      details.append(summary, answer);
-      card.append(details);
-      return card;
+    function renderTutor(panel) {
+      const box = document.createElement("div");
+      box.className = "tutor-box";
+      const messages = document.createElement("div");
+      messages.className = "tutor-messages";
+      messages.id = "tutorMessages";
+      if (!tutorHistory.length) {
+        const welcome = document.createElement("div");
+        welcome.className = "message assistant";
+        welcome.textContent = "Ask me anything about the text. I'll stick to what it says and tell you when the answer isn't there.";
+        messages.append(welcome);
+      }
+      tutorHistory.forEach(message => {
+        const bubble = document.createElement("div");
+        bubble.className = `message ${message.role}`;
+        bubble.textContent = message.content;
+        messages.append(bubble);
+      });
+      const prompts = document.createElement("div");
+      prompts.className = "prompt-chips";
+      ["Explain this more simply", "Give me another example", "What does this word mean?"].forEach(text => {
+        const button = makeButton(text, "", () => {
+          document.getElementById("tutorInput").value = text;
+          askTutor();
+        });
+        prompts.append(button);
+      });
+      const form = document.createElement("form");
+      form.className = "tutor-form";
+      form.id = "tutorForm";
+      const input = document.createElement("input");
+      input.id = "tutorInput";
+      input.maxLength = 1000;
+      input.placeholder = "Ask a question about your text…";
+      input.setAttribute("aria-label", "Ask a follow-up question");
+      input.required = true;
+      const button = makeButton("Ask tutor", "primary");
+      button.type = "submit";
+      form.append(input, button);
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        askTutor();
+      });
+      box.append(messages, prompts, form);
+      panel.append(box);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function askTutor() {
+      if (busy) return;
+      const input = document.getElementById("tutorInput");
+      const question = input?.value.trim();
+      if (!question) return;
+      tutorHistory.push({ role: "user", content: question });
+      const currentHistory = tutorHistory.slice(-8);
+      activeTab = "tutor";
+      renderWorkspace();
+      setBusy(true);
+      try {
+        const result = await requestApi({
+          action: "followup",
+          text: lesson.source_text,
+          explanation: lesson.simple_explanation,
+          history: currentHistory,
+          question,
+          language: languageSelect.value,
+          level: levelSelect.value
+        });
+        tutorHistory.push({ role: "assistant", content: result.answer });
+      } catch (error) {
+        workspaceStatus.textContent = error.message || "I couldn't answer that just now. Please try again.";
+      } finally {
+        setBusy(false, null);
+        renderWorkspace();
+      }
+    }
+
+    function makeButton(text, className, onClick) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      if (className) button.className = className;
+      if (onClick) button.addEventListener("click", onClick);
+      return button;
+    }
+
+    async function copyText(text, successMessage) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        workspaceStatus.textContent = successMessage;
+      } catch {
+        workspaceStatus.textContent = "Copy is not available in this browser. Select the text and copy it manually.";
+      }
     }
   </script>
 </body>

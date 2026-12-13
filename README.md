@@ -1,15 +1,43 @@
-# IELTS Passage Helper
+# ExplainMeaning.AI
 
-A single-page, mobile-friendly practice tool for IELTS reading passages and listening transcripts. It provides a two-sentence main idea, paragraph summaries, vocabulary hints, and six practice questions with answers and evidence.
+A multilingual reading tutor. Paste text to get an age-aware explanation, main idea, vocabulary help, sentence breakdowns, real-life examples, a summary, a comprehension quiz, and follow-up tutoring. Explanation and faithful translation are separate modes.
 
-The page uses simple offline rules and three built-in samples. It does not use an AI service, collect personal data, or store pasted text.
+The static frontend is hosted on GitHub Pages. AI requests go through a Cloudflare Worker, which keeps the OpenAI API key out of the browser. The app itself does not store text or conversation history; the browser keeps a lesson only in memory while the page is open.
 
-## Run locally
+## Run the frontend locally
 
-Open `index.html` in a browser. No installation or build step is needed.
+Open `index.html` in a browser. To use AI locally, deploy the Worker and set `API_BASE_URL` as described below.
 
-## Publish
+## Check the Worker
 
-GitHub Pages is configured to publish from the `main` branch. The site is available at:
+With Node.js 20 or newer, run the focused backend tests:
 
-https://behruzbotirov249-ops.github.io/-Fundamentals-of-ai/
+```sh
+node --test worker/src/index.test.js
+```
+
+## Deploy the AI backend
+
+You need a Cloudflare account and an OpenAI API key. From the repository root:
+
+1. Install Wrangler or run it with `npx wrangler`.
+2. Save your API key as a Worker secret. Never put it in `index.html`:
+
+   ```sh
+   npx wrangler secret put OPENAI_API_KEY --config worker/wrangler.toml
+   ```
+
+3. Deploy the Worker:
+
+   ```sh
+   npx wrangler deploy --config worker/wrangler.toml
+   ```
+
+4. Copy the `workers.dev` URL Wrangler prints. In `index.html`, set `API_BASE_URL` to that URL (for example, `https://explainmeaning-ai.your-account.workers.dev`).
+5. Commit and push the updated `index.html`. GitHub Pages publishes from `main`.
+
+The Worker only accepts browser requests from the configured `ALLOWED_ORIGIN` in `worker/wrangler.toml`. Update it if the Pages hostname changes. It validates request sizes, uses structured model output, and applies a Cloudflare rate limit. It does not write lesson content to a database.
+
+## Privacy and usage
+
+The text and follow-up questions are sent to OpenAI through Cloudflare to provide the requested AI response. This project does not save them, but the AI provider processes the request under its own policies. Users should not submit sensitive personal information. The API key remains in the Worker secret store.
