@@ -98,6 +98,7 @@
     .status { min-height: 22px; margin: 10px 0 0; color: var(--red); font-size: 13px; text-align: center; }
     .setup-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
     .setup-note a { color: var(--accent-dark); font-weight: 700; }
+    #turnstileWidget { position: absolute; width: 1px; height: 1px; overflow: hidden; }
     .steps { padding: 14px 0 58px; }
     .section-heading { margin: 0; text-align: center; font-size: clamp(25px, 4vw, 34px); letter-spacing: -.04em; }
     .section-copy { margin: 7px auto 24px; color: var(--muted); text-align: center; }
@@ -290,9 +291,10 @@
           <input id="sendConsent" type="checkbox">
           <span>I understand my text and questions will be sent to OpenAI to generate a response. This site does not save them, but avoid sharing sensitive personal information.</span>
         </label>
+        <div id="turnstileWidget" aria-hidden="true"></div>
         <button class="primary explain-button" id="explainButton" type="submit">Explain This Text</button>
         <p class="setup-note" id="backendSetup" hidden>
-          AI setup is needed before an explanation or translation can run.
+          Secure AI setup is incomplete. The site owner must configure the Worker secrets and Turnstile site key.
           <a href="https://github.com/behruzbotirov249-ops/-Fundamentals-of-ai#deploy-the-ai-backend">Follow the secure backend setup guide.</a>
         </p>
         <p class="status" id="formStatus" role="status" aria-live="polite"></p>
@@ -365,8 +367,10 @@
   <footer class="wrap">Made to help you understand, not just translate. &nbsp;·&nbsp; Your text is processed for your request and is not saved by this site.</footer>
 
   <script>
-    // Set this to your deployed Worker URL after following README.md.
+    // Keep the API endpoint public, and use only a public Turnstile site key here.
+    // The Turnstile secret and OpenAI key belong exclusively in Cloudflare Worker Secrets.
     const API_BASE_URL = "https://explainmeaning-ai.np5ywsvtbr.workers.dev";
+    const TURNSTILE_SITE_KEY = "";
     const MAX_TEXT_LENGTH = 12000;
     const languageSelect = document.getElementById("languageSelect");
     const levelSelect = document.getElementById("levelSelect");
@@ -376,7 +380,42 @@
     const formStatus = document.getElementById("formStatus");
     const workspaceStatus = document.getElementById("workspaceStatus");
     const workspace = document.getElementById("workspace");
-    document.getElementById("backendSetup").hidden = Boolean(API_BASE_URL);
+    document.getElementById("backendSetup").hidden = Boolean(API_BASE_URL && TURNSTILE_SITE_KEY);
+    let turnstileWidgetId = null;
+    let turnstileTokenPromise = null;
+    let turnstileResolve = null;
+    let turnstileReject = null;
+    let turnstileTimeout = null;
+
+    if (TURNSTILE_SITE_KEY) {
+      window.onTurnstileLoad = () => {
+        turnstileWidgetId = window.turnstile.render("#turnstileWidget", {
+          sitekey: TURNSTILE_SITE_KEY,
+          size: "invisible",
+          action: "learning",
+          callback: token => {
+            turnstileResolve?.(token);
+            clearTurnstileWait();
+          },
+          "error-callback": () => {
+            turnstileReject?.(new Error("The security check failed. Please try again."));
+            clearTurnstileWait();
+          },
+          "expired-callback": () => {
+            turnstileReject?.(new Error("The security check expired. Please try again."));
+            clearTurnstileWait();
+          }
+        });
+      };
+      const turnstileScript = document.createElement("script");
+      turnstileScript.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad";
+      turnstileScript.async = true;
+      turnstileScript.defer = true;
+      turnstileScript.onerror = () => {
+        formStatus.textContent = "Could not load the security check. Please refresh and try again.";
+      };
+      document.head.append(turnstileScript);
+    }
     const tabs = [
       ["explanation", "Simple explanation"],
       ["idea", "Main idea"],
@@ -454,12 +493,19 @@
       if (!API_BASE_URL) {
         throw new Error("The AI service is not connected yet. Deploy the Cloudflare Worker and add its URL to API_BASE_URL in index.html.");
       }
+      if (!TURNSTILE_SITE_KEY) {
+        throw new Error("The security check is not configured yet. Ask the site owner to finish the Cloudflare Turnstile setup.");
+      }
+      if (turnstileWidgetId === null || !window.turnstile) {
+        throw new Error("The security check is still loading. Please wait a moment and try again.");
+      }
+      const turnstileToken = await getTurnstileToken();
       let response;
       try {
         response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/api/${payload.action}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ ...payload, turnstile_token: turnstileToken }),
           signal: AbortSignal.timeout(90000)
         });
       } catch (error) {
@@ -519,6 +565,7 @@
         formStatus.textContent = message;
         workspaceStatus.textContent = message;
       } finally {
+        resetTurnstile();
         setBusy(false, null);
       }
     }
@@ -806,7 +853,7 @@
       const question = input?.value.trim();
       if (!question) return;
       tutorHistory.push({ role: "user", content: question });
-      const currentHistory = tutorHistory.slice(-8);
+      const currentHistory = tutorHistory.slice(-8, -1);
       activeTab = "tutor";
       renderWorkspace();
       setBusy(true);
@@ -824,9 +871,46 @@
       } catch (error) {
         workspaceStatus.textContent = error.message || "I couldn't answer that just now. Please try again.";
       } finally {
+        resetTurnstile();
         setBusy(false, null);
         renderWorkspace();
       }
+    }
+
+    function getTurnstileToken() {
+      if (turnstileTokenPromise) return turnstileTokenPromise;
+      turnstileTokenPromise = new Promise((resolve, reject) => {
+        turnstileResolve = resolve;
+        turnstileReject = reject;
+        turnstileTimeout = window.setTimeout(() => {
+          if (turnstileReject) {
+            turnstileReject(new Error("The security check took too long. Please try again."));
+            clearTurnstileWait();
+          }
+        }, 30000);
+        try {
+          window.turnstile.execute(turnstileWidgetId);
+        } catch (error) {
+          clearTurnstileWait();
+          reject(new Error("Could not start the security check. Please refresh and try again."));
+        }
+      });
+      return turnstileTokenPromise;
+    }
+
+    function clearTurnstileWait() {
+      if (turnstileTimeout !== null) window.clearTimeout(turnstileTimeout);
+      turnstileTimeout = null;
+      turnstileResolve = null;
+      turnstileReject = null;
+      turnstileTokenPromise = null;
+    }
+
+    function resetTurnstile() {
+      if (turnstileWidgetId !== null && window.turnstile) {
+        window.turnstile.reset(turnstileWidgetId);
+      }
+      clearTurnstileWait();
     }
 
     function makeButton(text, className, onClick) {

@@ -152,6 +152,15 @@ export default {
     if (!env.OPENAI_API_KEY) {
       return json({ error: "The AI service is not configured. Add the OPENAI_API_KEY secret to the Worker." }, 503, origin);
     }
+    if (!env.TURNSTILE_SECRET_KEY) {
+      return json({ error: "The security check is not configured. Add the TURNSTILE_SECRET_KEY secret to the Worker." }, 503, origin);
+    }
+
+    try {
+      await verifyTurnstile(body.turnstile_token, request, env);
+    } catch (error) {
+      return json({ error: error.publicMessage || "The security check could not be verified. Please try again." }, error.status || 403, origin);
+    }
 
     try {
       const result = path.endsWith("/explain")
@@ -192,7 +201,7 @@ async function explain(body, env) {
 }
 
 async function followup(body, env) {
-  const history = body.history.slice(-9, -1).map(item =>
+  const history = body.history.slice(-8).map(item =>
     `${item.role === "assistant" ? "Tutor" : "Learner"}: ${item.content}`
   ).join("\n");
   const prompt = [
@@ -233,39 +242,74 @@ async function followup(body, env) {
 }
 
 async function callOpenAI({ env, instructions, input, format, max_output_tokens }) {
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: env.OPENAI_MODEL || "gpt-4.1-mini",
-      instructions,
-      input,
-      max_output_tokens,
-      text: {
-        format: {
-          type: "json_schema",
-          name: format.name,
-          strict: true,
-          schema: format.schema
+  let response;
+  try {
+    response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      signal: AbortSignal.timeout(60000),
+      body: JSON.stringify({
+        model: env.OPENAI_MODEL || "gpt-4.1-mini",
+        instructions,
+        input,
+        max_output_tokens,
+        store: false,
+        text: {
+          format: {
+            type: "json_schema",
+            name: format.name,
+            strict: true,
+            schema: format.schema
+          }
         }
-      }
-    })
-  });
-
-  if (!response.ok) {
-    const status = response.status === 429 ? 429 : response.status >= 500 ? 503 : 502;
-    throw publicError(
-      response.status === 429
-        ? "The AI service is busy. Please wait a moment and retry."
-        : "The AI provider could not complete this request. Please check the Worker setup and try again.",
-      status
-    );
+      })
+    });
+  } catch (error) {
+    if (error.name === "TimeoutError" || error.name === "AbortError") {
+      throw publicError("OpenAI took too long to respond. Please retry.", 504);
+    }
+    throw publicError("Could not reach OpenAI. Check the Worker network and try again.", 502);
   }
 
-  const data = await response.json();
+  if (!response.ok) {
+    const requestId = response.headers.get("x-request-id");
+    let errorCode = "";
+    try {
+      const body = await response.clone().json();
+      errorCode = body.error?.code || body.error?.type || "";
+    } catch {
+      errorCode = "";
+    }
+    console.error("OpenAI Responses API error:", {
+      status: response.status,
+      code: errorCode,
+      requestId
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      throw publicError("OpenAI rejected the Worker credentials or account access. Check the OPENAI_API_KEY secret and project access.", 502);
+    }
+    if (response.status === 429) {
+      throw publicError("OpenAI is rate-limited or the project quota is exhausted. Check OpenAI billing and rate limits, then retry.", 503);
+    }
+    if (response.status === 400) {
+      throw publicError("OpenAI rejected the request. Check the configured model and structured-output request.", 502);
+    }
+    if (response.status >= 500) {
+      throw publicError("OpenAI is temporarily unavailable. Please retry shortly.", 503);
+    }
+    throw publicError("OpenAI rejected the request. Check the Worker configuration.", 502);
+  }
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw publicError("OpenAI returned an unreadable response. Please retry.", 502);
+  }
   const text = data.output?.flatMap(item => item.content || [])
     .find(item => item.type === "output_text")?.text;
   if (!text) throw publicError("The AI returned no explanation. Please retry.", 502);
@@ -277,10 +321,52 @@ async function callOpenAI({ env, instructions, input, format, max_output_tokens 
   }
 }
 
+async function verifyTurnstile(token, request, env) {
+  if (typeof token !== "string" || !token.trim() || token.length > 2048) {
+    throw publicError("Complete the security check and try again.", 400);
+  }
+
+  const form = new URLSearchParams({
+    secret: env.TURNSTILE_SECRET_KEY,
+    response: token
+  });
+  const remoteIp = request.headers.get("CF-Connecting-IP");
+  if (remoteIp) form.set("remoteip", remoteIp);
+
+  let response;
+  try {
+    response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form,
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch {
+    throw publicError("The security check service is unavailable. Please retry.", 503);
+  }
+
+  if (!response.ok) {
+    throw publicError("The security check service is unavailable. Please retry.", 503);
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw publicError("The security check service returned an unreadable response.", 503);
+  }
+
+  const expectedHostname = env.TURNSTILE_HOSTNAME || new URL(env.ALLOWED_ORIGIN).hostname;
+  if (!result.success || result.hostname !== expectedHostname || result.action !== "learning") {
+    throw publicError("The security check failed or expired. Please try again.", 403);
+  }
+}
+
 function validateRequest(body, path) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return "The request body must be an object.";
   if (typeof body.text !== "string" || !body.text.trim()) return "Paste some text first.";
   if ([...body.text].length > MAX_TEXT_LENGTH) return `Text must be ${MAX_TEXT_LENGTH.toLocaleString()} characters or fewer.`;
+  if (typeof body.turnstile_token !== "string" || body.turnstile_token.length > 2048) return "Complete the security check and try again.";
   if (!["Auto-detect", "English", "Uzbek", "Russian", "Spanish", "French", "German", "Arabic", "Turkish", "Chinese", "Japanese", "Korean", "Portuguese", "Hindi", "Italian", "Dutch", "Indonesian", "Kazakh", "Kyrgyz", "Persian", "Ukrainian"].includes(body.language)) {
     return "Choose a supported explanation language.";
   }
@@ -315,7 +401,7 @@ function isExplanation(value) {
   if (!Array.isArray(value.sentence_breakdown) || value.sentence_breakdown.length < 1 || value.sentence_breakdown.length > 500) return false;
   if (!value.sentence_breakdown.every(item => item && typeof item.original === "string" && typeof item.explanation === "string" && Array.isArray(item.expressions) && item.expressions.every(expr => typeof expr.expression === "string" && typeof expr.meaning === "string"))) return false;
   if (!Array.isArray(value.real_life_examples) || value.real_life_examples.length < 2 || value.real_life_examples.length > 3 || !value.real_life_examples.every(item => typeof item === "string")) return false;
-  if (!Array.isArray(value.quiz) || value.quiz.length < 3 || value.quiz.length > 5) return false;
+  if (!Array.isArray(value.quiz) || value.quiz.length !== 4) return false;
   return value.quiz.every(item =>
     item && typeof item.question === "string" && Array.isArray(item.options) &&
     item.options.length === 4 && item.options.every(option => typeof option === "string") &&
